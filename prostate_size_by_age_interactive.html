@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prostate size by age</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#ffffff;--text-primary:#1f1f1d;--text-secondary:#5f5e5a;--text-muted:#73726c;--border:rgba(0,0,0,.14);--surface-2:#f4f3ee;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root{--bg:#1a1a19;--text-primary:#ececea;--text-secondary:#b4b2a9;--text-muted:#9a988f;--border:rgba(255,255,255,.18);--surface-2:#242422}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:1.25rem 1rem 2rem}
+h1{font-size:22px;font-weight:500;margin:0 0 1rem}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pg{--k:1;--ink:#2c2c2a;--ink2:#5f5e5a;--bwall:#F4C0D1;--bwall-s:#993556;--urine:#FAEEDA;--urine-s:#BA7517;--pro:#F5C4B3;--pro-s:#993C1D}
+@media (prefers-color-scheme: dark){.pg{--ink:#ececea;--ink2:#b4b2a9;--bwall:#72243E;--bwall-s:#ED93B1;--urine:#633806;--urine-s:#EF9F27;--pro:#712B13;--pro-s:#F0997B}}
+.pg .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.pg .seg button,.pg .btn{padding:6px 14px;border:1px solid var(--border);background:transparent;color:inherit;border-radius:8px;cursor:pointer;font-size:14px;font-family:inherit}
+.pg .seg button[aria-pressed="true"]{background:var(--surface-2);font-weight:500;border-color:var(--text-secondary)}
+.pg details{margin-bottom:12px;font-size:14px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:10px 14px}
+.pg summary{cursor:pointer;font-weight:500}
+.pg .cal{padding:10px 0 2px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;color:var(--text-secondary)}
+.pg .cal b{color:var(--text-primary);font-weight:500}
+.pg .meas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pg .meas input[type=number]{width:90px;padding:5px 8px;font-size:14px}
+.pg .viz{display:flex;gap:10px;align-items:flex-start;max-width:100%}
+.pg .scol{flex:none;width:78px}
+.pg .ageb{text-align:center;margin-bottom:10px}
+.pg .ageb .n{font-size:30px;font-weight:500;line-height:1}
+.pg .ageb .u{font-size:12px;color:var(--text-muted);margin-top:2px}
+.pg .ageb .s{font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.3}
+.pg .sbody{position:relative;width:78px;height:400px;touch-action:none;cursor:pointer;outline:none;user-select:none}
+.pg .track{position:absolute;left:15px;top:16px;bottom:16px;width:6px;border-radius:3px;background:var(--border)}
+.pg .fill{position:absolute;left:15px;top:16px;width:6px;border-radius:3px;background:#534AB7}
+.pg .tick{position:absolute;left:24px;font-size:12px;color:var(--text-muted);transform:translateY(-50%);pointer-events:none;padding-left:8px;white-space:nowrap}
+.pg .tick::before{content:"";position:absolute;left:0;top:50%;width:6px;height:1px;background:var(--text-muted)}
+.pg .thumb{position:absolute;left:18px;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:var(--bg);border:2.5px solid #534AB7;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;pointer-events:none}
+.pg .sbody:focus-visible .thumb{box-shadow:0 0 0 3px rgba(83,74,183,.35)}
+.pg .sbody.hint .thumb{animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(83,74,183,.5)}100%{box-shadow:0 0 0 14px rgba(83,74,183,0)}}
+@media (prefers-reduced-motion: reduce){.pg .sbody.hint .thumb{animation:none}}
+.pg .tip{font-size:14px;color:var(--text-secondary);margin:0 0 12px}
+.pg .tip b{color:var(--text-primary);font-weight:500}
+.pg .scroll{overflow-x:auto;max-width:100%;min-width:0}
+.pg #sv{display:block;width:calc(120mm*var(--k));max-width:none;height:auto}
+.pg.fit #sv{width:100%;max-width:420px}
+.pg.fit .scroll{width:min(420px,60vw)}
+.pg .stats{margin-top:16px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem}
+.pg .big{font-size:34px;font-weight:500;line-height:1.1}
+.pg .rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));column-gap:24px}
+.pg .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:0.5px solid var(--border);font-size:14px}
+.pg .row span:first-child{color:var(--text-secondary)}
+.pg .row span:last-child{text-align:right;font-weight:500}
+.pg .status{font-size:15px;line-height:1.55;margin:12px 0 8px}
+.pg .note{font-size:12.5px;color:var(--text-muted);line-height:1.5}
+.pg .lbl{font-size:3.4px;fill:var(--ink)}
+.pg .lbl2{font-size:3px;fill:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+<h1>Prostate size by age</h1>
+<div class="pg" id="pg">
+<details open>
+<summary>Calibrate to your screen (needed for true size)</summary>
+<div class="cal">
+<span>Browsers guess your screen’s physical size, and the guess is often wrong. Keep your browser zoom at 100%, then:</span>
+<span><b>1.</b> Lay a ruler against the line below and read its length in centimeters.</span>
+<svg id="rule" viewBox="0 0 100 9" style="width:calc(100mm*var(--k));height:auto;display:block;max-width:none"><line x1="0.3" y1="3" x2="99.7" y2="3" stroke="var(--text-primary)" stroke-width=".5"/><g id="rt"></g><text x="50" y="8.4" text-anchor="middle" font-size="3" fill="var(--text-muted)">This line should measure 10 cm</text></svg>
+<span><b>2.</b> Enter what you measured:</span>
+<div class="meas"><input type="number" id="meas" min="1" max="60" step="0.1" placeholder="e.g. 8.4" aria-label="Measured length in centimeters"> <span>cm</span> <button class="btn" id="apply">Apply</button> <button class="btn" id="kreset">Reset</button></div>
+<span id="calmsg" style="font-size:13px"></span>
+<span style="font-size:13px">Optional fine-tune with a bank card (85.6 × 54 mm):</span>
+<svg id="card" viewBox="0 0 85.6 54" style="width:calc(85.6mm*var(--k));height:auto;display:block;max-width:none"><rect x=".4" y=".4" width="84.8" height="53.2" rx="3.2" fill="none" stroke="var(--text-secondary)" stroke-width=".6" stroke-dasharray="2 1.5"/></svg>
+<input type="range" id="k" min="0.3" max="3" step="0.005" value="1" aria-label="Fine-tune scale" style="width:100%;max-width:360px">
+</div>
+</details>
+<p class="tip"><b>Drag the slider</b> on the left (or use the arrow keys) to move from birth to age 90 and watch the prostate, urethra and bladder change.</p>
+<div class="bar">
+<div class="seg" role="group" aria-label="Display size"><button id="m-act" aria-pressed="true">Actual size</button> <button id="m-fit" aria-pressed="false">Fit to window</button></div>
+<div class="seg" role="group" aria-label="Growth pattern"><button id="g-big" aria-pressed="true">Large gland (to 80 mL)</button> <button id="g-typ" aria-pressed="false">Typical growth</button></div>
+</div>
+<div class="viz">
+<div class="scol">
+<div class="ageb"><div class="n" id="agen">45</div><div class="u">years old</div><div class="s" id="stg"></div></div>
+<div class="sbody hint" id="sbody" role="slider" tabindex="0" aria-label="Age in years" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="90" aria-valuenow="45">
+<div class="track"></div><div class="fill" id="fill"></div><div id="ticks"></div>
+<div class="thumb" id="thumb"></div>
+</div>
+</div>
+<div class="scroll"><svg id="sv" viewBox="0 0 120 200" role="img" aria-label="Cross-section of bladder, prostate and urethra at the selected age"><g id="scene"></g></svg></div>
+</div>
+<section class="stats" id="stats" aria-live="polite"></section>
+</div>
+</main>
+<script>
+(function(){
+var pts=[[0,1],[5,1.5],[10,2.5],[12,4],[14,9],[16,15],[18,19],[20,21],[25,22]];
+var growth=0.02;
+function vol(a){
+  if(a>=25) return 22*Math.pow(1+growth,a-25);
+  for(var i=1;i<pts.length;i++){ if(a<=pts[i][0]){ var p=pts[i-1],q=pts[i],t=(a-p[0])/(q[0]-p[0]); return p[1]+(q[1]-p[1])*t; } }
+  return 22;
+}
+function stage(a){
+  if(a===0) return 'Birth';
+  if(a<3) return 'Infancy';
+  if(a<12) return 'Childhood';
+  if(a<18) return 'Puberty';
+  if(a<30) return 'Young adult';
+  if(a<50) return 'Adulthood';
+  if(a<65) return 'Midlife';
+  return 'Older age';
+}
+function status(V){
+  if(V<12) return 'A small gland. It has no effect on urination yet.';
+  if(V<30) return 'Normal adult size. The urethra is wide open and the bladder empties easily.';
+  if(V<40) return 'Mildly enlarged. The urethra is starting to narrow, and some men notice a weaker stream.';
+  if(V<60) return 'Moderately enlarged. The urethra is squeezed, the bladder is pushed up and its wall thickens as it works harder, and urine may not empty fully.';
+  return 'Severely enlarged. The urethral channel is nearly closed and the bladder floor is pushed up and dented. Urine can be retained, which raises the risk of infection, stones and kidney strain.';
+}
+var root=document.getElementById('pg'), scene=document.getElementById('scene'), stats=document.getElementById('stats'), sv=document.getElementById('sv');
+var age=45, sbody=document.getElementById('sbody'), thumb=document.getElementById('thumb'), fill=document.getElementById('fill'), ticksEl=document.getElementById('ticks');
+var SH=400, PAD=16;
+function yFor(a){ return PAD+(SH-2*PAD)*a/90; }
+function place(){
+  var y=yFor(age);
+  thumb.style.top=y+'px'; thumb.textContent=age;
+  fill.style.height=(y-PAD)+'px';
+  sbody.setAttribute('aria-valuenow',age);
+  sbody.setAttribute('aria-valuetext',(age===0?'Birth':'Age '+age)+', '+stage(age));
+  var t='', labs=[[0,'Birth'],[20,'20'],[40,'40'],[60,'60'],[80,'80'],[90,'90']];
+  for(var i=0;i<labs.length;i++) t+='<div class="tick" style="top:'+yFor(labs[i][0])+'px">'+labs[i][1]+'</div>';
+  ticksEl.innerHTML=t;
+}
+function setAge(a){ age=Math.max(0,Math.min(90,Math.round(a))); sbody.classList.remove('hint'); place(); render(); }
+function fromEvent(e){ var r=sbody.getBoundingClientRect(); var f=(e.clientY-r.top-PAD)/(r.height-2*PAD); setAge(f*90); }
+var dragging=false;
+sbody.addEventListener('pointerdown',function(e){ dragging=true; try{sbody.setPointerCapture(e.pointerId);}catch(x){} sbody.focus(); fromEvent(e); e.preventDefault(); });
+sbody.addEventListener('pointermove',function(e){ if(dragging) fromEvent(e); });
+sbody.addEventListener('pointerup',function(){ dragging=false; });
+sbody.addEventListener('pointercancel',function(){ dragging=false; });
+sbody.addEventListener('keydown',function(e){
+  var k=e.key, d=0;
+  if(k==='ArrowUp'||k==='ArrowLeft') d=-1; else if(k==='ArrowDown'||k==='ArrowRight') d=1;
+  else if(k==='PageUp') d=-10; else if(k==='PageDown') d=10;
+  else if(k==='Home'){ e.preventDefault(); setAge(0); return; } else if(k==='End'){ e.preventDefault(); setAge(90); return; }
+  if(d){ e.preventDefault(); setAge(age+d); }
+});
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function fitSlider(){
+  var h=Math.round(sv.getBoundingClientRect().height);
+  if(h>50){ SH=h; sbody.style.height=h+'px'; place(); }
+}
+function render(){
+  var a=age, V=vol(a);
+  var s=Math.cbrt(V/19.8), Lc=34*s, AP=28*s, Wd=40*s, rx=AP/2, ry=Lc/2;
+  var cx=60, cyP=118, pTop=cyP-ry, pBot=cyP+ry;
+  var Vb=Math.min(250,(a+2)*25), Rout=Math.cbrt(3*Vb/(4*Math.PI))*10;
+  var t=2.2+Math.min(5,Math.max(0,(V-30)*0.1)), Rin=Rout-t;
+  var ind=3+Math.min(13,Math.max(0,(V-22)*0.22));
+  var bBot=pTop+ind, bcy=bBot-Rout;
+  var w0=Math.min(6.4,1.8+4.6*Math.min(s,1));
+  var w=V<=22?w0:Math.max(1,w0-(V-22)*0.095), q=w/w0;
+  var lift=Math.max(0,(118-17.0)-pTop);
+  var g='<defs><clipPath id="bc"><circle cx="'+cx+'" cy="'+f1(bcy)+'" r="'+f1(Rin)+'"/></clipPath></defs>';
+  g+='<circle cx="'+cx+'" cy="'+f1(bcy)+'" r="'+f1(Rout)+'" fill="var(--bwall)" stroke="var(--bwall-s)" stroke-width=".5"/>';
+  g+='<circle cx="'+cx+'" cy="'+f1(bcy)+'" r="'+f1(Rin)+'" fill="var(--urine)" stroke="var(--bwall-s)" stroke-width=".3" stroke-opacity=".5"/>';
+  g+='<ellipse cx="'+cx+'" cy="'+cyP+'" rx="'+f1(rx+t)+'" ry="'+f1(ry+t)+'" fill="var(--bwall)" stroke="var(--bwall-s)" stroke-width=".4" stroke-opacity=".6" clip-path="url(#bc)"/>';
+  g+='<rect x="'+(cx-3)+'" y="'+f1(pBot-2)+'" width="6" height="'+f1(178-pBot+2)+'" rx="2" fill="var(--pro)" stroke="var(--pro-s)" stroke-width=".5"/>';
+  g+='<rect x="'+(cx-1.25)+'" y="'+f1(pBot-2)+'" width="2.5" height="'+f1(178-pBot+2)+'" fill="var(--urine)"/>';
+  g+='<ellipse cx="'+cx+'" cy="'+cyP+'" rx="'+f1(rx)+'" ry="'+f1(ry)+'" fill="var(--pro)" stroke="var(--pro-s)" stroke-width=".6"/>';
+  var y0=pTop-t-1.5, wt=w+3, L=cx-w/2, Rr=cx+w/2, Lt=cx-wt/2, Rt=cx+wt/2;
+  g+='<path d="M'+f1(Lt)+' '+f1(y0)+' C'+f1(Lt)+' '+f1(y0+3)+' '+f1(L)+' '+f1(y0+2)+' '+f1(L)+' '+f1(y0+6)+' L'+f1(L)+' '+f1(pBot)+' L'+f1(Rr)+' '+f1(pBot)+' L'+f1(Rr)+' '+f1(y0+6)+' C'+f1(Rr)+' '+f1(y0+2)+' '+f1(Rt)+' '+f1(y0+3)+' '+f1(Rt)+' '+f1(y0)+' Z" fill="var(--urine)"/>';
+  var len=6+14*q, sw=0.8+1.4*q;
+  g+='<line x1="'+cx+'" y1="178" x2="'+cx+'" y2="'+f1(178+len)+'" stroke="var(--urine-s)" stroke-width="'+f1(sw)+'" stroke-linecap="round"'+(q<.35?' stroke-dasharray="1.2 2.4"':'')+'/>';
+  g+='<text class="lbl" x="'+cx+'" y="'+f1(bcy-4)+'" text-anchor="middle">Bladder</text>';
+  g+='<text class="lbl2" x="'+cx+'" y="'+f1(bcy+.5)+'" text-anchor="middle">urine</text>';
+  g+='<text class="lbl" x="'+f1(cx+rx+3)+'" y="'+f1(cyP+8)+'">Prostate</text>';
+  g+='<text class="lbl" x="'+(cx-5)+'" y="'+f1(Math.min(pBot+14,168))+'" text-anchor="end">Urethra</text>';
+  g+='<line x1="66" y1="194" x2="116" y2="194" stroke="var(--ink2)" stroke-width=".5"/>';
+  for(var i=0;i<=5;i++) g+='<line x1="'+(66+i*10)+'" y1="192" x2="'+(66+i*10)+'" y2="194" stroke="var(--ink2)" stroke-width=".5"/>';
+  g+='<text class="lbl2" x="91" y="190" text-anchor="middle">5 cm</text>';
+  scene.innerHTML=g;
+  document.getElementById('agen').textContent=a;
+  document.getElementById('stg').textContent=stage(a);
+  stats.innerHTML='<div class="big">'+(V<10?f1(V):Math.round(V))+' mL</div><div style="color:var(--text-secondary);font-size:14px;margin-bottom:8px">prostate volume</div>'
+   +'<div class="rows"><div class="row"><span>Size (L × W × D)</span><span>'+f1(Lc/10)+' × '+f1(Wd/10)+' × '+f1(AP/10)+' cm</span></div>'
+   +'<div class="row"><span>Urethral channel</span><span>'+f1(w)+' mm</span></div>'
+   +'<div class="row"><span>Bladder wall</span><span>'+f1(t)+' mm</span></div>'
+   +(lift>0.5?'<div class="row"><span>Bladder pushed up</span><span>'+f1(lift)+' mm</span></div>':'')+'</div>'
+   +'<div class="status">'+status(V)+'</div>'
+   +'<div class="note">'+(growth>0.015?'Large-gland curve: fast growth at puberty, then about 2% a year after 25, reaching 80 mL by age 90. This is the upper end, not the average. Only a minority of men have glands this large, and size does not map perfectly to symptoms.':'Typical curve: fast growth at puberty, then about 1% a year after 25. Studies suggest average volumes of roughly 30 to 45 mL for men in their 70s, though glands vary widely and size does not map perfectly to symptoms.')+' General information, not medical advice.</div>';
+}
+var rt=document.getElementById('rt'), rs='';
+for(var j=0;j<=10;j++) rs+='<line x1="'+(0.3+j*9.94)+'" y1="3" x2="'+(0.3+j*9.94)+'" y2="'+(j%5===0?6:4.6)+'" stroke="var(--text-primary)" stroke-width=".4"/>';
+rt.innerHTML=rs;
+var act=document.getElementById('m-act'), fit=document.getElementById('m-fit');
+function mode(isFit){ root.classList.toggle('fit',isFit); act.setAttribute('aria-pressed',String(!isFit)); fit.setAttribute('aria-pressed',String(isFit)); fitSlider(); }
+act.addEventListener('click',function(){mode(false)}); fit.addEventListener('click',function(){mode(true)});
+var kEl=document.getElementById('k'), K=1, msg=document.getElementById('calmsg'), meas=document.getElementById('meas');
+function setK(k,say){
+  k=Math.min(3,Math.max(0.3,k)); K=k;
+  root.style.setProperty('--k',k); kEl.value=k;
+  try{localStorage.setItem('pg_k2',String(k));}catch(e){}
+  if(say) msg.textContent=say;
+  fitSlider();
+}
+try{ var sk=parseFloat(localStorage.getItem('pg_k2')); if(sk>=0.3&&sk<=3) setK(sk,'Using your saved calibration. Measure the line again to check it.'); }catch(e){}
+document.getElementById('apply').addEventListener('click',function(){
+  var m=parseFloat(meas.value);
+  if(!(m>0)){ msg.textContent='Enter the length you measured in centimeters.'; return; }
+  setK(K*10/m,'Applied. The line should now measure 10 cm. If it does not, measure again and apply once more.');
+  meas.value='';
+});
+kEl.addEventListener('input',function(){setK(parseFloat(kEl.value),'')});
+document.getElementById('kreset').addEventListener('click',function(){setK(1,'Reset to the browser default.')});
+var gb=document.getElementById('g-big'), gt=document.getElementById('g-typ');
+function gmode(big){ growth=big?0.02:0.011; gb.setAttribute('aria-pressed',String(big)); gt.setAttribute('aria-pressed',String(!big)); render(); }
+gb.addEventListener('click',function(){gmode(true)}); gt.addEventListener('click',function(){gmode(false)});
+place(); render(); fitSlider();
+if(window.ResizeObserver){ new ResizeObserver(fitSlider).observe(sv); }
+window.addEventListener('resize',fitSlider);
+})();
+</script>
+</body>
+</html>
