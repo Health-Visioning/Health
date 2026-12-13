@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IPSS Prostate Symptom Score Check</title>
+<meta name="claude:search" content="A free interactive IPSS (International Prostate Symptom Score) questionnaire for men with urinary symptoms. Answer seven questions plus an optional quality-of-life question to see a score out of 35 on a mild, moderate, or severe gauge with plain-language next steps. Resembles an AUA symptom index calculator.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f7f6f2;--card:#fff;--text:#1f2a2e;--muted:#5d6b70;--line:#dfe3e2;--acc:#2f7d6d;--accbg:#e1f1ed;
+--g1:#4aa96c;--g2:#e0a82e;--g3:#d4553f;--warn-bg:#fff4e0;--warn-line:#e0a030}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191b;--card:#1e2427;--text:#e8eceb;--muted:#9aa8ac;--line:#2e383c;--acc:#4fb5a1;--accbg:#1f3a35;--g1:#4fb577;--g2:#d9a649;--g3:#e06a55;--warn-bg:#2c2412;--warn-line:#a87a25}}
+:root[data-theme="dark"]{--bg:#15191b;--card:#1e2427;--text:#e8eceb;--muted:#9aa8ac;--line:#2e383c;--acc:#4fb5a1;--accbg:#1f3a35;--g1:#4fb577;--g2:#d9a649;--g3:#e06a55;--warn-bg:#2c2412;--warn-line:#a87a25}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.45rem;line-height:1.25;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.flag{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
+.prog{font-size:.82rem;color:var(--muted);margin-bottom:10px}
+fieldset{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;min-width:0}
+legend{font-weight:600;font-size:.95rem;padding:0 4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.opts label{display:block}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts span{display:block;padding:8px 6px;text-align:center;font-size:.82rem;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.opts input:checked+span{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.opts input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
+.score{font-size:2rem;font-weight:700;line-height:1.1}
+.cat{font-weight:600;margin:2px 0 10px}
+.gauge{position:relative;display:flex;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 4px}
+.gauge i{display:block;height:100%}
+.mark{position:absolute;top:-6px;width:4px;height:28px;background:var(--text);border-radius:2px;transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:12px}
+.res p{margin:8px 0;font-size:.92rem}
+button.reset{font:inherit;font-size:.9rem;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;margin-top:8px}
+.foot{font-size:.78rem;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>IPSS symptom score check</h1>
+<p class="sub">Seven standard questions about urinary symptoms over the past month, plus one optional quality-of-life question.</p>
+<div class="flag"><strong>See a doctor promptly</strong> if you can’t urinate, see blood in your urine, or have pain or fever with urinary symptoms.</div>
+<div class="prog" id="prog" aria-live="polite">0 of 7 answered</div>
+<form id="f" onsubmit="return false"></form>
+<div class="res" id="res" hidden aria-live="polite">
+ <div class="score" id="sc"></div>
+ <div class="cat" id="ct"></div>
+ <div class="gauge" id="gg"><i style="width:22.2%;background:var(--g1)"></i><i style="width:33.4%;background:var(--g2)"></i><i style="width:44.4%;background:var(--g3)"></i><span class="mark" id="mk"></span></div>
+ <div class="scale"><span>0</span><span>Mild 0–7</span><span>Moderate 8–19</span><span>Severe 20–35</span></div>
+ <p id="msg"></p>
+ <p id="ql"></p>
+ <button class="reset" id="rs" type="button">Start over</button>
+</div>
+<p class="foot">This is a screening score, not a diagnosis. Based on the International Prostate Symptom Score (IPSS). Take your result to your doctor, especially if symptoms bother you or are getting worse. To save your result, take a screenshot.</p>
+</main>
+<script>
+var A=["Not at all","Less than 1 time in 5","Less than half the time","About half the time","More than half the time","Almost always"];
+var N=["None","1 time","2 times","3 times","4 times","5 or more times"];
+var Q=[
+["Incomplete emptying","Over the past month, how often have you had the sensation of not emptying your bladder completely after you finished urinating?",A],
+["Frequency","How often have you had to urinate again less than two hours after you finished urinating?",A],
+["Intermittency","How often have you found you stopped and started again several times when you urinated?",A],
+["Urgency","How often have you found it difficult to postpone urination?",A],
+["Weak stream","How often have you had a weak urinary stream?",A],
+["Straining","How often have you had to push or strain to begin urination?",A],
+["Nocturia","How many times did you most typically get up to urinate from the time you went to bed at night until the time you got up in the morning?",N]
+];
+var QL=["Delighted","Pleased","Mostly satisfied","Mixed","Mostly dissatisfied","Unhappy","Terrible"];
+var f=document.getElementById("f");
+function build(){
+ f.innerHTML="";
+ Q.forEach(function(q,i){f.appendChild(group("q"+i,(i+1)+". "+q[1],q[2]));});
+ f.appendChild(group("ql","Optional: If you had to spend the rest of your life with your urinary condition just the way it is now, how would you feel?",QL));
+ f.addEventListener("change",update);
+}
+function group(name,text,opts){
+ var fs=document.createElement("fieldset"),lg=document.createElement("legend");
+ lg.textContent=text;fs.appendChild(lg);
+ var d=document.createElement("div");d.className="opts";
+ opts.forEach(function(t,v){
+  var l=document.createElement("label"),r=document.createElement("input"),s=document.createElement("span");
+  r.type="radio";r.name=name;r.value=v;s.textContent=t;l.appendChild(r);l.appendChild(s);d.appendChild(l);
+ });
+ fs.appendChild(d);return fs;
+}
+function val(n){var c=f.querySelector('input[name="'+n+'"]:checked');return c?parseInt(c.value,10):null;}
+function update(){
+ var sum=0,n=0;
+ for(var i=0;i<7;i++){var v=val("q"+i);if(v!==null){sum+=v;n++;}}
+ document.getElementById("prog").textContent=n+" of 7 answered";
+ var res=document.getElementById("res");
+ if(n<7){res.hidden=true;return;}
+ var cat,msg;
+ if(sum<=7){cat="Mild symptoms";msg="Lifestyle steps may be enough for now, such as limiting evening fluids, caffeine and alcohol. Mention your symptoms at your next checkup.";}
+ else if(sum<=19){cat="Moderate symptoms";msg="Worth discussing with your doctor, who can check for other causes and review your options.";}
+ else{cat="Severe symptoms";msg="Please arrange to see a doctor soon rather than managing this on your own.";}
+ document.getElementById("sc").textContent=sum+" / 35";
+ document.getElementById("ct").textContent=cat;
+ document.getElementById("msg").textContent=msg;
+ document.getElementById("mk").style.left=((sum+0.5)/36*100)+"%";
+ var q=val("ql"),ql=document.getElementById("ql");
+ if(q===null){ql.textContent="";}
+ else{ql.textContent="Quality of life: you chose “"+QL[q]+"” ("+q+" of 6). "+(q>=4?"Symptoms that bother you this much are a good reason to talk with your doctor, whatever your score.":"");}
+ res.hidden=false;
+}
+document.getElementById("rs").addEventListener("click",function(){build();update();window.scrollTo(0,0);});
+build();
+</script>
+</body>
+</html>
